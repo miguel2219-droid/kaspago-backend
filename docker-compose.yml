@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    container_name: kaspago-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kaspago
+      POSTGRES_PASSWORD: kaspago123
+      POSTGRES_DB: kaspago
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  api:
+    build: .
+    container_name: kaspago-api
+    restart: unless-stopped
+    depends_on:
+      - db
+    env_file:
+      - .env
+    ports:
+      - "4000:4000"
+
+volumes:
+  postgres_data:
