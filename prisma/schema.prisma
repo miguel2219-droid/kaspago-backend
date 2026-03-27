@@ -28,31 +28,21 @@ enum PaymentRequestStatus {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  displayName  String
-  role         UserRole  @default(USER)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id          String    @id @default(uuid())
+  displayName String
+  email       String    @unique
+  password    String
 
-  merchant     Merchant?
+  merchant    Merchant?
 }
 
 model Merchant {
-  id              String          @id @default(cuid())
-  ownerUserId     String          @unique
-  businessName    String
-  handle          String          @unique
-  description     String?
-  kaspaAddress    String
-  status          MerchantStatus  @default(PENDING)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id            String @id @default(uuid())
+  businessName  String
+  kaspaAddress  String
 
-  owner           User            @relation(fields: [ownerUserId], references: [id])
-  places          Place[]
-  paymentRequests PaymentRequest[]
+  userId        String @unique
+  user          User   @relation(fields: [userId], references: [id])
 }
 
 model Place {

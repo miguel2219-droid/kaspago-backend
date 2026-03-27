@@ -15,44 +15,56 @@ const loginSchema = z.object({
 
 const authRoutes: FastifyPluginAsync = async (app) => {
   app.post("/register", async (request, reply) => {
-    const parsed = registerSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({ errors: parsed.error.flatten() });
-    }
+  const { displayName, email, password, businessName, kaspaAddress } = request.body as any;
 
-    const { email, password, displayName } = parsed.data;
+  if (!displayName || !email || !password || !businessName || !kaspaAddress) {
+    return reply.badRequest("Missing required fields");
+  }
 
-    const existing = await app.prisma.user.findUnique({ where: { email } });
-    if (existing) {
-      return reply.conflict("Email already in use");
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    const user = await app.prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        displayName
-      }
-    });
-
-    const token = await reply.jwtSign({
-      sub: user.id,
-      email: user.email,
-      role: user.role
-    });
-
-    return {
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        displayName: user.displayName,
-        role: user.role
-      }
-    };
+  const existingUser = await app.prisma.user.findUnique({
+    where: { email }
   });
+
+  if (existingUser) {
+    return reply.badRequest("User already exists");
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  const user = await app.prisma.user.create({
+    data: {
+      displayName,
+      email,
+      passwordHash,
+      role: "MERCHANT"
+    }
+  });
+
+  const merchant = await app.prisma.merchant.create({
+    data: {
+      businessName,
+      kaspaAddress,
+      userId: user.id
+    }
+  });
+
+  const token = await reply.jwtSign({
+    sub: user.id,
+    email: user.email,
+    role: user.role
+  });
+
+  return {
+    token,
+    user: {
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      role: user.role,
+      merchant
+    }
+  };
+});
 
   app.post("/login", async (request, reply) => {
     const parsed = loginSchema.safeParse(request.body);
