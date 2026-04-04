@@ -12,6 +12,7 @@ const createPaymentSchema = z.object({
 const paymentRoutes: FastifyPluginAsync = async (app) => {
   app.post("/request", { preHandler: [app.authenticate] }, async (request: any, reply) => {
     const parsed = createPaymentSchema.safeParse(request.body);
+
     if (!parsed.success) {
       return reply.code(400).send({ errors: parsed.error.flatten() });
     }
@@ -19,7 +20,7 @@ const paymentRoutes: FastifyPluginAsync = async (app) => {
     const userId = request.user.sub;
 
     const merchant = await app.prisma.merchant.findUnique({
-      where: { ownerUserId: userId }
+      where: { userId: userId }
     });
 
     if (!merchant) {
@@ -61,7 +62,6 @@ const paymentRoutes: FastifyPluginAsync = async (app) => {
         merchant: {
           select: {
             businessName: true,
-            handle: true,
             kaspaAddress: true
           }
         }

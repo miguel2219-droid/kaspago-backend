@@ -5,7 +5,6 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-
 }
 
 enum UserRole {
@@ -28,58 +27,65 @@ enum PaymentRequestStatus {
 }
 
 model User {
-  id          String    @id @default(uuid())
-  displayName String
+  id          String    @id @default(cuid())
   email       String    @unique
   password    String
-
+  displayName String
   merchant    Merchant?
 }
 
 model Merchant {
-  id            String @id @default(uuid())
-  businessName  String
-  kaspaAddress  String
-
-  userId        String @unique
-  user          User   @relation(fields: [userId], references: [id])
+  id              String           @id @default(uuid())
+  businessName    String
+  kaspaAddress    String
+  description     String?
+  category        String?
+  addressLine1    String?
+  city            String?
+  state           String?
+  postalCode      String?
+  country         String?
+  userId          String           @unique
+  user            User             @relation(fields: [userId], references: [id])
+  places          Place[]
+  paymentRequests PaymentRequest[]
 }
 
 model Place {
-  id            String    @id @default(cuid())
-  merchantId    String
-  name          String
-  category      String
-  description   String?
-  addressLine1  String
-  city          String
-  state         String
-  postalCode    String
-  country       String
-  latitude      Float
-  longitude     Float
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id           String   @id @default(cuid())
+  merchantId   String
+  name         String
+  category     String
+  description  String?
+  addressLine1 String
+  city         String
+  state        String
+  postalCode   String
+  country      String
+  latitude     Float
+  longitude    Float
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  merchant      Merchant  @relation(fields: [merchantId], references: [id])
+  merchant Merchant @relation(fields: [merchantId], references: [id])
 
   @@index([city, state])
   @@index([latitude, longitude])
 }
 
 model PaymentRequest {
-  id             String                @id @default(cuid())
-  merchantId     String
-  placeId        String?
-  amountSompi    BigInt
-  currency       String                @default("KAS")
-  memo           String?
-  reference      String?
-  status         PaymentRequestStatus  @default(PENDING)
-  expiresAt      DateTime?
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
+  id          String               @id @default(cuid())
+  merchantId  String
+  placeId     String?
+  amountSompi BigInt
+  currency    String               @default("KAS")
+  memo        String?
+  reference   String?
+  status      PaymentRequestStatus @default(PENDING)
+  expiresAt   DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
 
-  merchant       Merchant              @relation(fields: [merchantId], references: [id])
+  merchant Merchant @relation(fields: [merchantId], references: [id])
 }
